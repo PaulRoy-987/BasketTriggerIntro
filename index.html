@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basket Trigger: from abandoned checkout to the right email</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1F4F7; --surface:#FFFFFF; --surface2:#E8EDF2; --ink:#0E1E2B; --muted:#52657A; --line:#D5DDE5;
+  --hero:#0A1925; --hero-ink:#EAF1F6; --hero-muted:#9DB1C2;
+  --sent:#0A8F6A; --coral:#D6393F; --amber:#C9810F; --violet:#5B45E8; --pink:#C42E92; --grey:#6F7F8E;
+  --sent-bg:#DDF3EB; --coral-bg:#FBE3E4; --amber-bg:#F9ECD3; --violet-bg:#E6E2FD;
+  --shadow:0 1px 0 rgba(14,30,43,.04), 0 12px 30px -18px rgba(14,30,43,.25);
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#08121B; --surface:#0F1E2B; --surface2:#162A3A; --ink:#E7EEF4; --muted:#98ABBC; --line:#223646;
+    --hero:#050D14;
+    --sent:#34D0A1; --coral:#FF7C80; --amber:#F3B24C; --violet:#A396FF; --pink:#F277C8; --grey:#8DA0B0;
+    --sent-bg:#0F3328; --coral-bg:#3A1C20; --amber-bg:#3A2D12; --violet-bg:#241F4F;
+    --shadow:0 1px 0 rgba(255,255,255,.03), 0 14px 30px -18px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#08121B; --surface:#0F1E2B; --surface2:#162A3A; --ink:#E7EEF4; --muted:#98ABBC; --line:#223646;
+  --hero:#050D14;
+  --sent:#34D0A1; --coral:#FF7C80; --amber:#F3B24C; --violet:#A396FF; --pink:#F277C8; --grey:#8DA0B0;
+  --sent-bg:#0F3328; --coral-bg:#3A1C20; --amber-bg:#3A2D12; --violet-bg:#241F4F;
+  --shadow:0 1px 0 rgba(255,255,255,.03), 0 14px 30px -18px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--violet);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,36px)}
+.num{font-variant-numeric:tabular-nums}
+
+/* HERO */
+.hero{background:var(--hero);color:var(--hero-ink);padding:clamp(48px,9vw,96px) 0 clamp(40px,6vw,64px)}
+.hero .tag{display:inline-block;font-size:.85rem;font-weight:500;color:var(--hero-muted);border:1px solid #274055;border-radius:999px;padding:6px 14px;margin-bottom:26px}
+.hero h1{font-size:clamp(2rem,5.2vw,3.9rem);font-weight:800;max-width:24ch;letter-spacing:-.03em}
+.hero h1 .big{display:inline-block;font-variant-numeric:tabular-nums}
+.hero .lede{max-width:60ch;margin-top:24px;color:var(--hero-muted);font-size:1.12rem}
+.splitbar{margin-top:46px}
+.splitbar .bar{display:flex;height:46px;border-radius:12px;overflow:hidden;background:#12293A;gap:2px}
+.splitbar .seg{width:0;transition:width 1.5s cubic-bezier(.2,.8,.2,1);min-width:0}
+.splitbar.go .seg{width:var(--w)}
+.sample{color:var(--hero-muted);font-size:.92rem;margin:0 0 14px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 22px;margin-top:20px}
+.legend div{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;color:var(--hero-muted)}
+.legend i{flex:none;width:12px;height:12px;border-radius:4px;margin-top:5px}
+.legend b{display:block;color:var(--hero-ink);font:700 1.25rem/1.2 var(--display)}
+.heronav{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px}
+.heronav a{text-decoration:none;font-size:.92rem;font-weight:500;color:var(--hero-ink);border:1px solid #2A4459;border-radius:999px;padding:9px 16px}
+.heronav a:hover{background:#13293a}
+
+/* SECTIONS */
+section.blk{padding:clamp(56px,8vw,96px) 0}
+section.blk + section.blk{border-top:1px solid var(--line)}
+.kicker{color:var(--muted);font-weight:500;margin-bottom:14px}
+h2{font-size:clamp(1.8rem,4.2vw,2.9rem);font-weight:800;max-width:22ch}
+.sub{max-width:62ch;color:var(--muted);margin-top:16px;font-size:1.06rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+
+/* JOURNEY */
+.journey{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);margin-top:48px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:19px;top:8px;bottom:8px;width:3px;background:var(--line);border-radius:3px}
+.step{position:relative;padding:0 0 30px 62px}
+.step:last-child{padding-bottom:0}
+.dot{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:3px solid var(--ink);font:700 .95rem var(--display)}
+.step.stop .dot{border-color:var(--coral);color:var(--coral)}
+.step.go .dot{border-color:var(--sent);background:var(--sent);color:#fff}
+.step.future .dot{border-style:dashed;border-color:var(--grey);color:var(--grey)}
+.step h3{font-size:1.28rem;margin-bottom:6px}
+.step p{color:var(--muted);max-width:56ch}
+.step .sys{margin-top:10px;font-size:.88rem;display:inline-block;background:var(--surface2);border-radius:8px;padding:6px 10px;color:var(--ink)}
+.step .sys b{font-weight:600}
+.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px)}
+.mail{overflow:hidden}
+.mail .chrome{display:flex;gap:6px;padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.mail .chrome i{width:10px;height:10px;border-radius:50%;background:var(--grey);opacity:.5}
+.mail .meta{padding:16px 20px 0;font-size:.85rem;color:var(--muted)}
+.mail .meta b{color:var(--ink);font-weight:600}
+.mail .subject{padding:6px 20px 14px;font:700 1.25rem/1.2 var(--display);border-bottom:1px solid var(--line)}
+.mail .body{padding:18px 20px 22px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-top:10px;font-size:.95rem}
+.item span:last-child{font-weight:600}
+.btn{display:block;text-align:center;margin-top:18px;background:var(--ink);color:var(--bg);border-radius:12px;padding:13px;font-weight:600;text-decoration:none}
+.mail small{display:block;margin-top:14px;color:var(--muted);font-size:.8rem}
+.note{font-size:.84rem;color:var(--muted);margin-top:12px}
+
+/* SIMULATOR */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,48px);margin-top:44px;align-items:start}
+.who{display:grid;gap:10px}
+.who button{font:inherit;text-align:left;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:block;width:100%;transition:border-color .15s,background .15s}
+.who button:hover{border-color:var(--ink)}
+.who button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.who button b{display:block;font-family:var(--display);font-size:1.05rem}
+.who button span{color:var(--muted);font-size:.9rem}
+.ladder{list-style:none;margin:0;padding:18px;display:grid;gap:8px}
+.ladder li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:.95rem;transition:background .25s,color .25s}
+.ladder li .mk{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:var(--surface);color:var(--muted)}
+.ladder li .ct{margin-left:auto;font-size:.8rem;white-space:nowrap}
+.ladder li.pass{background:var(--sent-bg);color:var(--ink)}
+.ladder li.pass .mk{background:var(--sent);color:#fff}
+.ladder li.fail{background:var(--coral-bg);color:var(--ink)}
+.ladder li.fail .mk{background:var(--coral);color:#fff}
+.ladder li.fin{background:var(--violet-bg);color:var(--ink)}
+.ladder li.fin .mk{background:var(--violet);color:#fff}
+.verdict{margin:0 18px 18px;padding:16px 18px;border-radius:12px;background:var(--surface2);min-height:84px}
+.verdict b{font:700 1.1rem var(--display);display:block;margin-bottom:4px}
+.verdict.ok{background:var(--sent-bg)}.verdict.no{background:var(--coral-bg)}.verdict.ctl{background:var(--violet-bg)}
+
+/* MONEY */
+.stack{display:flex;height:64px;border-radius:14px;overflow:hidden;gap:2px;margin-top:40px}
+.stack div{min-width:3px}
+.ledger{margin-top:26px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.96rem;min-width:560px}
+th,td{padding:14px 16px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.86rem}
+tr:last-child td{border-bottom:0;font-weight:600}
+td i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:10px}
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:26px}
+.callouts .card{padding:22px}
+.callouts h3{font-size:2rem;font-weight:800;margin-bottom:8px}
+.callouts p{color:var(--muted);font-size:.95rem}
+
+/* VOLUME */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:40px;align-items:start}
+.panel{padding:26px}
+.panel h3{font-size:1.2rem;margin-bottom:4px}
+.panel .hint{color:var(--muted);font-size:.88rem;margin-bottom:22px}
+.days{padding-top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:end;height:258px}
+.day{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:.85rem;color:var(--muted)}
+.day .cols{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.day .cols div{width:38%;border-radius:6px 6px 0 0;position:relative}
+.day .cols span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:.78rem;color:var(--ink);font-weight:600;white-space:nowrap}
+.key{display:flex;gap:18px;margin-top:16px;font-size:.85rem;color:var(--muted)}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
+.prod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:.92rem;margin-bottom:12px}
+.prod .nm{font-weight:500}.prod .rv{font-weight:600}
+.prod .tr{grid-column:1/-1;height:8px;background:var(--surface2);border-radius:8px;overflow:hidden}
+.prod .tr div{height:100%;border-radius:8px;background:var(--sent)}
+.prod .ct{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin-top:-2px}
+.types{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;margin:6px 0 12px}
+
+/* WHY */
+.why{display:grid;gap:14px;margin-top:44px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 190px;gap:22px;align-items:center;padding:22px 24px}
+.row h3{font-size:1.15rem}
+.row p{color:var(--muted);font-size:.95rem}
+.row .proof{font:800 1.9rem/1 var(--display);text-align:right;white-space:nowrap}
+.row .proof small{display:block;font:500 .78rem var(--body);color:var(--muted);margin-top:6px}
+
+/* UNDER THE HOOD */
+.flow{display:grid;grid-template-columns:1fr 38px 1fr 38px 1fr;gap:0;margin-top:44px;align-items:stretch}
+.flow .arrow{display:grid;place-items:center;color:var(--muted);font-size:1.4rem}
+.flow .card{padding:22px}
+.flow h3{font-size:1.2rem;margin-bottom:8px}
+.flow p{font-size:.92rem;color:var(--muted)}
+.flow ul{margin:12px 0 0;padding-left:18px;font-size:.9rem}
+.flow li{margin-bottom:4px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+.fact{padding:20px}
+.fact b{display:block;font:800 2.1rem/1 var(--display);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.fact span{color:var(--muted);font-size:.9rem}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:26px}
+.groups .card{padding:24px}
+.groups h3{font-size:1.15rem;margin-bottom:12px}
+.groups ul{margin:0;padding-left:18px;color:var(--muted);font-size:.93rem}
+.groups li{margin-bottom:6px}
+.groups li b{color:var(--ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.88rem}
+.next{margin-top:34px;padding:26px 28px;border-radius:16px;border:2px dashed var(--grey)}
+.next h3{font-size:1.25rem;margin-bottom:6px}
+.next p{color:var(--muted);max-width:70ch}
+footer{padding:36px 0 56px;color:var(--muted);font-size:.86rem;border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .journey,.sim,.two{grid-template-columns:1fr}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sticky{position:static}
+  .row{grid-template-columns:1fr}.row .proof{text-align:left}
+  .flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);padding:6px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .splitbar .seg{transition:none}
+  .ladder li{transition:none}
+}
+@media print{.heronav{display:none}.sticky{position:static}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Toyota parts e-commerce · abandoned-checkout email trigger</span>
+    <h1>Not every abandoned checkout deserves an email. The Basket Trigger decides which ones do.</h1>
+    <p class="lede">When a shopper leaves checkout, the Basket Trigger decides whether an email helps or hurts. It checks the live cart, the shopper’s consent, the cart’s value and how many emails they already received, then sends only when every check passes.</p>
+
+    <div class="splitbar" id="splitbar" role="img" aria-label="Breakdown of 5,298 checkout evaluations: 3,615 cart not found, 607 consent revoked, 225 below value threshold, 39 daily cap, 32 newer cart, 780 emails initiated">
+      <p class="sample">Sample: the most recent two days of live traffic, 5,298 checkout signals in total.</p>
+      <div class="bar">
+        <div class="seg" style="--w:68.2%;background:#5E7285"></div>
+        <div class="seg" style="--w:11.5%;background:#FF7C80"></div>
+        <div class="seg" style="--w:4.2%;background:#F277C8"></div>
+        <div class="seg" style="--w:0.7%;background:#F3B24C"></div>
+        <div class="seg" style="--w:0.6%;background:#A396FF"></div>
+        <div class="seg" style="--w:14.7%;background:#34D0A1"></div>
+      </div>
+      <div class="legend">
+        <div><i style="background:#5E7285"></i><span><b class="num">3,615</b>Cart gone from PCO (68.2%)</span></div>
+        <div><i style="background:#FF7C80"></i><span><b class="num">607</b>No email consent (11.5%)</span></div>
+        <div><i style="background:#F277C8"></i><span><b class="num">225</b>Cart under the value floor (4.2%)</span></div>
+        <div><i style="background:#F3B24C"></i><span><b class="num">39</b>Daily email cap reached (0.7%)</span></div>
+        <div><i style="background:#A396FF"></i><span><b class="num">32</b>A newer cart exists (0.6%)</span></div>
+        <div><i style="background:#34D0A1"></i><span><b class="num">780</b>Journey triggered (14.7%)</span></div>
+      </div>
+    </div>
+
+    <nav class="heronav" aria-label="Page sections">
+      <a href="#journey">One shopper, start to finish</a>
+      <a href="#try">Try the checks</a>
+      <a href="#value">Business value</a>
+      <a href="#volume">Recent snapshot</a>
+      <a href="#build">What was built</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="blk" id="journey">
+  <div class="wrap">
+    <p class="kicker">The business use case</p>
+    <h2>From a half-finished checkout to the right email</h2>
+    <p class="sub">Follow one shopper, Alex, who builds a parts order on the Toyota parts site and walks away. The story is illustrative; every step maps to what the service does in production.</p>
+
+    <div class="journey">
+      <ol class="steps">
+        <li class="step"><span class="dot">1</span>
+          <h3>Alex starts checkout and leaves</h3>
+          <p>Alex adds a tonneau cover and a set of running boards, reaches checkout, then closes the tab. No purchase happens.</p>
+          <span class="sys"><b>System:</b> the browser tag posts a checkout event with cart ID, dealer code and consent flag.</span></li>
+        <li class="step"><span class="dot">2</span>
+          <h3>The event is stamped and queued in order</h3>
+          <p>Nothing is sent yet. Alex’s events line up in a queue reserved for Alex, so two quick actions are never processed out of order.</p>
+          <span class="sys"><b>System:</b> ingestion Lambda validates, adds a server timestamp, writes to a FIFO queue keyed by shopper.</span></li>
+        <li class="step"><span class="dot">3</span>
+          <h3>The service waits</h3>
+          <p>Alex gets time to come back and buy. The wait is a business setting, not code (code default: 1 hour), measured from Alex’s last activity, not from when the message was processed.</p>
+          <span class="sys"><b>System:</b> a delayed “check cart” message re-queues until due.</span></li>
+        <li class="step stop"><span class="dot">4</span>
+          <h3>The live cart is checked</h3>
+          <p>If Alex already bought the parts, or the cart was merged, the cart is gone and the journey ends here. In this snapshot, 3,615 of 5,298 signals ended at this step, so none of those shoppers got a pointless email.</p>
+          <span class="sys"><b>System:</b> PCO cart fetch #1, then 8 suppression rules in fixed order.</span></li>
+        <li class="step stop"><span class="dot">5</span>
+          <h3>Eight business rules decide</h3>
+          <p>Consent, cart value of at least $25, no newer cart, dealer and TDA exclusions, no purchase in the last 14 days, most recent cart only, and at most 1 email per day. Any “no” stops the journey and records why.</p>
+          <span class="sys"><b>System:</b> router Lambda; reason written to the disposition log in S3.</span></li>
+        <li class="step"><span class="dot">6</span>
+          <h3>A fixed share of shoppers is held out</h3>
+          <p>Each shopper lands in treatment or control by a repeatable calculation, so the team can later compare recovery with and without the email.</p>
+          <span class="sys"><b>System:</b> SHA-256 of shopper ID and journey ID, modulo 100, against the holdout percentage.</span></li>
+        <li class="step"><span class="dot">7</span>
+          <h3>One last look before sending</h3>
+          <p>Seconds before the send, the service refetches the cart and re-checks for a newer eligible cart, a stale attempt and the daily cap. Late changes are caught here.</p>
+          <span class="sys"><b>System:</b> action router Lambda; PCO cart fetch #2 with full customer details.</span></li>
+        <li class="step go"><span class="dot">8</span>
+          <h3>The email goes out</h3>
+          <p>Salesforce Marketing Cloud receives the trigger with the cart-restore link, cart reference, customer ID and unsubscribe link. In this snapshot, 780 journeys were triggered, of which 74 were flagged as control.</p>
+          <span class="sys"><b>System:</b> SFMC OAuth token, then journey event; send result recorded for the daily cap.</span></li>
+        <li class="step future"><span class="dot">9</span>
+          <h3>Alex returns and buys, or doesn’t</h3>
+          <p>Recovery is the gap in purchases between treatment and control. The logs already hold every input that comparison needs.</p>
+          <span class="sys"><b>Measured in:</b> SFMC conversion data against the control flag.</span></li>
+      </ol>
+
+      <aside class="sticky" aria-label="Example email">
+        <div class="card mail">
+          <div class="chrome"><i></i><i></i><i></i></div>
+          <div class="meta"><b>From:</b> Toyota Parts<br><b>To:</b> Alex</div>
+          <div class="subject">You left something in your cart</div>
+          <div class="body">
+            <p style="color:var(--muted);font-size:.95rem">Your parts are still waiting. Pick up where you left off.</p>
+            <div class="item"><span>Hard Tonneau Cover – Standard Bed</span><span class="num">1</span></div>
+            <div class="item"><span>Running Boards</span><span class="num">1</span></div>
+            <a class="btn" href="#journey">Restore my cart</a>
+            <small>Unsubscribe link included in every send.</small>
+          </div>
+        </div>
+        <p class="note">Illustrative layout. Real content is set in Salesforce Marketing Cloud; the service supplies the restore link, reference, customer ID, unsubscribe link and cart item summary.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="try">
+  <div class="wrap">
+    <p class="kicker">Why some checkouts never become emails</p>
+    <h2>Pick a shopper and watch the checks run</h2>
+    <p class="sub">Each profile follows the order the service uses. Counts on the right come from a two-day operations snapshot, so read them as the proportions, not as totals.</p>
+
+    <div class="sim">
+      <div class="who" id="who" role="group" aria-label="Shopper profiles"></div>
+      <div class="card">
+        <ol class="ladder" id="ladder"></ol>
+        <div class="verdict" id="verdict" aria-live="polite"><b>Choose a shopper</b>The checks light up in order. A red step means the journey stopped there.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="value">
+  <div class="wrap">
+    <p class="kicker">Business significance</p>
+    <h2>Recover baskets without wearing out the customer</h2>
+    <p class="sub">The design sets one goal: improve recovery of abandoned baskets while avoiding over-messaging and customer fatigue. Here is where each guardrail shows up in a recent two-day snapshot.</p>
+
+    <div class="why">
+      <div class="card row"><div><h3>Don’t email people who already bought</h3></div><p>Decisions use the live PCO cart, not the browser’s last guess. A cart that no longer exists is discarded.</p><div class="proof num">3,615<small>signals discarded</small></div></div>
+      <div class="card row"><div><h3>Respect consent every time</h3></div><p>Only an explicit opt-in passes. Missing, empty and “no” all count as no consent, and consent is re-read at send time.</p><div class="proof num">607<small>carts stopped</small></div></div>
+      <div class="card row"><div><h3>Avoid fatigue</h3></div><p>One email per shopper per day by default, and only for the shopper’s newest cart, so older carts never trigger a second message.</p><div class="proof num">71<small>stopped by cap or newer cart</small></div></div>
+      <div class="card row"><div><h3>Keep effort on carts that matter</h3></div><p>Carts under the $25 floor are skipped. They hold almost no value.</p><div class="proof num">0.8%<small>of cart value skipped</small></div></div>
+      <div class="card row"><div><h3>Explain every decision</h3></div><p>Each cart ends as sent, suppressed or discarded, with a reason. That trail supports analytics, controls checks and incident triage.</p><div class="proof num">5,298<small>evaluations, each with a reason</small></div></div>
+    </div>
+
+    <h2 style="margin-top:84px">Where cart value goes</h2>
+    <p class="sub">Two-day snapshot: 1,635 live carts with line items, $342,517 in total. Read the shares as the pattern; totals move with traffic.</p>
+
+    <div class="stack" role="img" aria-label="Cart value split: 64.1% triggered, 28.1% consent revoked, 4.3% daily cap, 2.7% newer cart, 0.8% below threshold">
+      <div style="width:64.1%;background:var(--sent)"></div>
+      <div style="width:28.1%;background:var(--coral)"></div>
+      <div style="width:4.3%;background:var(--amber)"></div>
+      <div style="width:2.7%;background:var(--violet)"></div>
+      <div style="width:0.8%;background:var(--pink)"></div>
+    </div>
+
+    <div class="card ledger">
+      <table>
+        <thead><tr><th>What happened</th><th>Carts</th><th>Cart value</th><th>Share of value</th><th>Average cart</th></tr></thead>
+        <tbody>
+          <tr><td><i style="background:var(--sent)"></i>Journey triggered</td><td class="num">780</td><td class="num">$219,644</td><td class="num">64.1%</td><td class="num">$281.59</td></tr>
+          <tr><td><i style="background:var(--coral)"></i>No email consent</td><td class="num">591</td><td class="num">$96,376</td><td class="num">28.1%</td><td class="num">$163.07</td></tr>
+          <tr><td><i style="background:var(--amber)"></i>Daily cap reached</td><td class="num">39</td><td class="num">$14,714</td><td class="num">4.3%</td><td class="num">$377.29</td></tr>
+          <tr><td><i style="background:var(--violet)"></i>A newer cart exists</td><td class="num">32</td><td class="num">$9,174</td><td class="num">2.7%</td><td class="num">$286.69</td></tr>
+          <tr><td><i style="background:var(--pink)"></i>Under the $25 floor</td><td class="num">193</td><td class="num">$2,609</td><td class="num">0.8%</td><td class="num">$13.52</td></tr>
+          <tr><td>All live carts</td><td class="num">1,635</td><td class="num">$342,517</td><td class="num">100%</td><td class="num">$209.49</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callouts">
+      <div class="card"><h3 class="num">$219,644</h3><p>Cart value that reached the journey, across 780 carts averaging $281.59.</p></div>
+      <div class="card"><h3 class="num">$96,376</h3><p>Value sitting in carts without email consent. It was left alone, which is the compliance guardrail working.</p></div>
+      <div class="card"><h3 class="num">$2,609</h3><p>Total value of the 193 carts under the floor. Skipping them removes 11.8% of live carts for 0.8% of the value.</p></div>
+      <div class="card"><h3 class="num">$377.29</h3><p>Average cart held back by the daily cap, the highest of any group. This is the setting to review when tuning the balance between reach and fatigue.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="volume">
+  <div class="wrap">
+    <p class="kicker">Operations snapshot</p>
+    <h2>A recent snapshot</h2>
+    <p class="sub">Source: Cart Recovery Dashboard, which covers the most recent two days only. Refreshed Dec 7, 2026 at 2:00 AM CT.</p>
+
+    <div class="two">
+      <div class="card panel">
+        <h3>Who is checking out</h3>
+        <p class="hint">Customer type across the two-day sample.</p>
+        <div class="types" role="img" aria-label="848 guest, 835 logged in, 3,615 purchased and merged">
+          <div style="width:16%;background:var(--amber)"></div><div style="width:15.8%;background:var(--violet)"></div><div style="width:68.2%;background:var(--grey)"></div>
+        </div>
+        <div class="key" style="flex-wrap:wrap"><span><i style="background:var(--amber)"></i>Guest 848</span><span><i style="background:var(--violet)"></i>Logged in 835</span><span><i style="background:var(--grey)"></i>Purchased and merged 3,615</span></div>
+      </div>
+
+      <div class="card panel">
+        <h3>Top products by cart value</h3>
+        <p class="hint">Subtotal at stake by part, top 8, across 1,635 carts holding 1,559 distinct products.</p>
+        <div id="prods"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="build">
+  <div class="wrap">
+    <p class="kicker">What was built</p>
+    <h2>Three stages, each with one job</h2>
+    <p class="sub">Splitting the work keeps decisions predictable when many events arrive at once, and gives compliance and campaign teams clear control points.</p>
+
+    <div class="flow">
+      <div class="card"><h3>Ingestion</h3><p>Receives the checkout event and puts it in order.</p>
+        <ul><li>API Gateway with token authorizer and WAF</li><li>Validates cart ID, dealer code, event type</li><li>Accepts both field-name variants from the browser</li></ul></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="card"><h3>Router</h3><p>Holds each shopper’s state and applies policy.</p>
+        <ul><li>Waits for the abandonment timeout</li><li>Live PCO cart check, 8 rules, holdout draw</li><li>Writes a reason for every outcome</li></ul></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="card"><h3>Action router</h3><p>Final gatekeeper and delivery to Salesforce.</p>
+        <ul><li>Second PCO fetch with full cart details</li><li>Newer cart, stale attempt and daily-cap checks</li><li>Builds the SFMC payload and fires the journey</li></ul></div>
+    </div>
+
+    <div class="facts">
+      <div class="card fact"><b>6</b><span>Lambda functions</span></div>
+      <div class="card fact"><b>2</b><span>FIFO queues</span></div>
+      <div class="card fact"><b>4</b><span>DynamoDB tables</span></div>
+      <div class="card fact"><b>2</b><span>S3 buckets: logs and dashboard</span></div>
+      <div class="card fact"><b>3,177</b><span>lines of Python</span></div>
+      <div class="card fact"><b>166</b><span>unit test cases in 29 modules</span></div>
+      <div class="card fact"><b>8</b><span>suppression rules, fixed order</span></div>
+      <div class="card fact"><b>0</b><span>code deploys to change campaign policy</span></div>
+    </div>
+
+    <div class="groups">
+      <div class="card"><h3>Business settings, changeable without a release</h3>
+        <ul><li><b>Abandonment wait:</b> code default 1 hour</li><li><b>Minimum cart value:</b> $25</li><li><b>Email cap:</b> 1 per shopper per day</li><li><b>Recent-purchase lookback:</b> 14 days</li><li><b>Holdout share, dealer and TDA exclusions, email on/off</b></li><li>Settings refresh every 5 minutes</li></ul></div>
+      <div class="card"><h3>Reliability</h3>
+        <ul><li>Events for one shopper are handled in order</li><li>Duplicate messages are filtered by content-based IDs</li><li>Early timeout messages are redelivered until due</li><li>External calls use bounded timeouts and retries</li><li>Two environments: dev in us-west-2, prod in us-east-1</li></ul></div>
+      <div class="card"><h3>Security and audit</h3>
+        <ul><li>WAF with default block, token authorizer, private VPC subnets</li><li>Credentials in Secrets Manager</li><li>Customer object stripped from router logs; email stored hashed</li><li>Stage logs kept 30 days, shopper state 45 days</li><li>Dashboard rebuilt twice daily, 08:00 and 20:00 UTC</li></ul></div>
+    </div>
+
+    <div class="chips" aria-label="Technology">
+      <span>AWS Lambda · Python 3.13</span><span>API Gateway</span><span>SQS FIFO</span><span>DynamoDB</span><span>S3</span><span>Secrets Manager</span><span>WAF</span><span>Serverless Framework 4.29</span><span>GitHub Actions CI/CD</span><span>Salesforce Marketing Cloud</span>
+    </div>
+
+    <div class="next">
+      <h3>Next: close the loop on recovery</h3>
+      <p>The service decides and records. The remaining measurement is purchases from the 706 treatment carts against the 74 control-flagged carts, which turns the $219,644 of triggered cart value into a recovered-revenue figure.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Traffic and value figures come from the Cart Recovery Dashboard, which covers two days (refreshed Dec 7, 2026, 2:00 AM CT) and the PCO OneID Basket Trigger technical design and source code. The shopper “Alex” and the email layout are illustrations. Dashboard dispositions are matched to the value table by cart count.</div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Hero: one orchestrated fill
+  var sb = document.getElementById('splitbar');
+  if (reduce) { sb.classList.add('go'); } else { requestAnimationFrame(function(){ setTimeout(function(){ sb.classList.add('go'); }, 250); }); }
+
+  // Products
+  var products = [
+    ['Hard Tonneau Cover – Standard Bed', 10795, '8 carts'],
+    ['TRD Pro Wheel – Black', 7334, '11 carts'],
+    ['Running Boards', 5844, '10 carts'],
+    ['Retrax Xr Series Aluminum Tonneau Cover (5.5 Ft. Truck Bed)', 4600, '2 carts'],
+    ['Absorber Assembly, Shock, Front', 3877, '2 carts'],
+    ['Brake Actuator Assembly With Resistor', 3828, '2 carts'],
+    ['World Standard Automatic Transmission Fluid', 3645, '52 carts'],
+    ['Toyota TrueStart Battery, Group 24F – 84 Month Warranty', 3322, '17 carts']
+  ];
+  var max = products[0][1], host = document.getElementById('prods');
+  products.forEach(function(p){
+    var d = document.createElement('div'); d.className = 'prod';
+    d.innerHTML = '<span class="nm"></span><span class="rv num"></span><div class="tr"><div></div></div><span class="ct"></span>';
+    d.querySelector('.nm').textContent = p[0];
+    d.querySelector('.rv').textContent = '$' + p[1].toLocaleString('en-US');
+    d.querySelector('.tr div').style.width = (p[1] / max * 100).toFixed(1) + '%';
+    d.querySelector('.ct').textContent = p[2];
+    host.appendChild(d);
+  });
+
+  // Simulator
+  var gates = [
+    {t:'Is the cart still open on PCO?', c:'3,615 stopped'},
+    {t:'Did the shopper opt in to cart emails?', c:'607 stopped'},
+    {t:'Is the cart worth $25 or more?', c:'225 stopped'},
+    {t:'Is it the shopper’s newest cart?', c:'32 stopped'},
+    {t:'Is the dealer or TDA excluded?', c:'rule active'},
+    {t:'Any purchase in the last 14 days?', c:'rule active'},
+    {t:'Under the daily limit of 1 email?', c:'39 stopped'},
+    {t:'Holdout draw', c:'74 flagged control'},
+    {t:'Last look before sending', c:'refetch and re-check'}
+  ];
+  var people = [
+    {n:'Maya', d:'Bought the parts 10 minutes after leaving checkout.', stop:0, msg:'The cart no longer exists on PCO, so the signal is discarded. No email goes to a customer who already bought.'},
+    {n:'Sam', d:'Never opted in to cart emails.', stop:1, msg:'Only an explicit opt-in passes. Sam is suppressed for consent, and the reason is logged.'},
+    {n:'Lee', d:'Left a $14 cart with a single small part.', stop:2, msg:'Below the $25 floor. Skipped, at almost no cost in value.'},
+    {n:'Jo', d:'Started a second cart after the first.', stop:3, msg:'Only the newest cart can trigger. The older cart is suppressed so Jo gets one message, not two.'},
+    {n:'Ravi', d:'Already received a cart email earlier today.', stop:6, msg:'The daily cap of 1 is reached. Ravi is not messaged again today.'},
+    {n:'Priya', d:'Eligible, but drawn into the holdout group.', stop:7, ctl:true, msg:'Priya passes every rule and is flagged as control. The journey carries customer_is_control = true, so recovery can be compared with treatment.'},
+    {n:'Dana', d:'Opted in, $281 cart, newest cart, no email yet today.', stop:99, msg:'Dana passes every check, and the final look confirms nothing changed. The journey fires with the restore and unsubscribe links.'}
+  ];
+  var who = document.getElementById('who'), ladder = document.getElementById('ladder'), verdict = document.getElementById('verdict');
+  var timers = [];
+  function drawLadder(){
+    ladder.innerHTML = '';
+    gates.forEach(function(g, i){
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="mk">' + (i + 1) + '</span><span></span><span class="ct"></span>';
+      li.children[1].textContent = g.t; li.children[2].textContent = g.c;
+      ladder.appendChild(li);
+    });
+  }
+  function run(idx, btn){
+    timers.forEach(clearTimeout); timers = [];
+    Array.prototype.forEach.call(who.children, function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+    drawLadder();
+    verdict.className = 'verdict'; verdict.innerHTML = '<b>Checking…</b>';
+    var p = people[idx], items = ladder.children, step = reduce ? 0 : 380;
+    var last = Math.min(p.stop, gates.length - 1);
+    for (var i = 0; i <= last; i++) (function(i){
+      timers.push(setTimeout(function(){
+        var li = items[i], mk = li.firstChild;
+        if (i === p.stop) { li.className = 'fail'; mk.textContent = '✕'; }
+        else if (i >= 7 && p.stop > 7 && i === 7) { li.className = 'fin'; mk.textContent = 'T'; }
+        else { li.className = 'pass'; mk.textContent = '✓'; }
+        if (p.ctl && i === 7) { li.className = 'fin'; mk.textContent = 'C'; }
+        if (i === last) finish(p);
+      }, i * step));
+    })(i);
+    if (p.stop >= gates.length) timers.push(setTimeout(function(){ finish(p); }, (gates.length) * step));
+  }
+  function finish(p){
+    var v = verdict;
+    if (p.stop >= 99) { v.className = 'verdict ok'; v.innerHTML = '<b>Email sent to ' + p.n + '</b>'; }
+    else if (p.ctl) { v.className = 'verdict ctl'; v.innerHTML = '<b>' + p.n + ' is held out as control</b>'; }
+    else { v.className = 'verdict no'; v.innerHTML = '<b>No email for ' + p.n + '</b>'; }
+    var s = document.createElement('span'); s.textContent = p.msg; v.appendChild(s);
+    if (p.stop >= 99) { Array.prototype.forEach.call(ladder.children, function(li){ li.className = 'pass'; li.firstChild.textContent = '✓'; }); }
+  }
+  drawLadder();
+  people.forEach(function(p, i){
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<b></b><span></span>'; b.children[0].textContent = p.n; b.children[1].textContent = p.d;
+    b.addEventListener('click', function(){ run(i, b); });
+    who.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
